@@ -231,52 +231,48 @@ caso('CN-39', 'Caja negra', 'RNF2', 'Almacenamiento lleno o bloqueado: se inform
   });
 
 /* =========================================================
-   CAJA BLANCA · Módulo 1  Validador.validarTarea  V(G) = 8
-   Camino base: 1-2-3-5-7-9-11-13-15
+   CAJA BLANCA · Módulo 1  Validador.validarTarea  V(G) = 7
+   Convención: una condición compuesta (|| o &&) = 1 decisión. Nodo 1 = Inicio, nodo 16 = Fin.
+   Camino base: 1-2-3-5-7-9-11-13-15-16
    ========================================================= */
 
 const EXISTENTE = [tarea('x', 'Estudiar QSA', 'media', MANANA)];
 const BASE = { titulo: 'Leer capítulo', descripcion: '', prioridad: 'media', fechaLimite: MANANA };
 
-caso('CB-V1', 'Caja blanca', 'Módulo 1', 'Camino 1-2-3-5-7-9-11-13-15 (todo válido)', 'datos válidos', [],
+caso('CB-V1', 'Caja blanca', 'Módulo 1', 'Camino 1: 1-2-3-5-7-9-11-13-15-16 (todo válido)', 'datos válidos', [],
   () => validar(BASE, EXISTENTE));
-caso('CB-V2', 'Caja blanca', 'Módulo 1', 'Camino 1-2-4-7-9-11-13-15 (título < 3)', 'título "ab"', ['titulo'],
+caso('CB-V2', 'Caja blanca', 'Módulo 1', 'Camino 2: 1-2-3-4-7-9-11-13-15-16 (título fuera de 3 a 60)', 'título "ab"', ['titulo'],
   () => validar({ ...BASE, titulo: 'ab' }, EXISTENTE));
-caso('CB-V3', 'Caja blanca', 'Módulo 1', 'Camino 1-2-3-4-7-9-11-13-15 (título > 60)', 'título de 61', ['titulo'],
-  () => validar({ ...BASE, titulo: 'a'.repeat(61) }, EXISTENTE));
-caso('CB-V4', 'Caja blanca', 'Módulo 1', 'Camino 1-2-3-5-6-7-9-11-13-15 (título duplicado)', 'título "Estudiar QSA"', ['titulo'],
+caso('CB-V3', 'Caja blanca', 'Módulo 1', 'Camino 3: 1-2-3-5-6-7-9-11-13-15-16 (título repetido)', 'título "Estudiar QSA"', ['titulo'],
   () => validar({ ...BASE, titulo: 'Estudiar QSA' }, EXISTENTE));
-caso('CB-V5', 'Caja blanca', 'Módulo 1', 'Camino 1-2-3-5-7-8-9-11-13-15 (descripción > 200)', 'descripción de 201', ['descripcion'],
+caso('CB-V4', 'Caja blanca', 'Módulo 1', 'Camino 4: 1-2-3-5-7-8-9-11-13-15-16 (descripción > 200)', 'descripción de 201', ['descripcion'],
   () => validar({ ...BASE, descripcion: 'x'.repeat(201) }, EXISTENTE));
-caso('CB-V6', 'Caja blanca', 'Módulo 1', 'Camino 1-2-3-5-7-9-10-11-13-15 (prioridad inválida)', 'prioridad "urgente"', ['prioridad'],
+caso('CB-V5', 'Caja blanca', 'Módulo 1', 'Camino 5: 1-2-3-5-7-9-10-11-13-15-16 (prioridad inválida)', 'prioridad "urgente"', ['prioridad'],
   () => validar({ ...BASE, prioridad: 'urgente' }, EXISTENTE));
-caso('CB-V7', 'Caja blanca', 'Módulo 1', 'Camino 1-2-3-5-7-9-11-12-15 (fecha inválida)', 'fecha "2027-13-01"', ['fechaLimite'],
+caso('CB-V6', 'Caja blanca', 'Módulo 1', 'Camino 6: 1-2-3-5-7-9-11-12-15-16 (fecha inválida)', 'fecha "2027-13-01"', ['fechaLimite'],
   () => validar({ ...BASE, fechaLimite: '2027-13-01' }, EXISTENTE));
-caso('CB-V8', 'Caja blanca', 'Módulo 1', 'Camino 1-2-3-5-7-9-11-13-14-15 (fecha pasada)', `fecha ${AYER}`, ['fechaLimite'],
+caso('CB-V7', 'Caja blanca', 'Módulo 1', 'Camino 7: 1-2-3-5-7-9-11-13-14-15-16 (fecha pasada)', `fecha ${AYER}`, ['fechaLimite'],
   () => validar({ ...BASE, fechaLimite: AYER }, EXISTENTE));
 
 /* =========================================================
-   CAJA BLANCA · Módulo 2  FiltroTareas.filtrarPendientes  V(G) = 7
+   CAJA BLANCA · Módulo 2  FiltroTareas.filtrarPendientes  V(G) = 5
+   Nodo 1 = Inicio, nodo 9 = Fin. Cada ciclo se recorre una sola vuelta.
    ========================================================= */
 
 const T_ALTA = tarea('a', 'Informe QSA', 'alta', MANANA);
 const T_BAJA = tarea('b', 'Lavar ropa', 'baja', MANANA);
 const T_HECHA = tarea('c', 'Pagar luz', 'media', MANANA, true);
 
-caso('CB-F1', 'Caja blanca', 'Módulo 2', 'Camino 1-2-9 (lista vacía)', 'tareas [], todas', [],
+caso('CB-F1', 'Caja blanca', 'Módulo 2', 'Camino 1: 1-2-3-8-9 (lista vacía)', 'tareas [], todas, ""', [],
   () => ids(FiltroTareas.filtrarPendientes([], { texto: '', prioridad: 'todas' })));
-caso('CB-F2', 'Caja blanca', 'Módulo 2', 'Camino 1-2-3-2-9 (tarea completada)', '[completada], todas', [],
+caso('CB-F2', 'Caja blanca', 'Módulo 2', 'Camino 2: 1-2-3-4-3-8-9 (tarea completada)', '[completada], todas, ""', [],
   () => ids(FiltroTareas.filtrarPendientes([T_HECHA], { texto: '', prioridad: 'todas' })));
-caso('CB-F3', 'Caja blanca', 'Módulo 2', 'Camino 1-2-3-4-6-8-2-9 (sin filtros)', '[alta], todas, ""', ['a'],
-  () => ids(FiltroTareas.filtrarPendientes([T_ALTA], { texto: '', prioridad: 'todas' })));
-caso('CB-F4', 'Caja blanca', 'Módulo 2', 'Camino 1-2-3-4-5-2-9 (prioridad no coincide)', '[baja], alta', [],
+caso('CB-F3', 'Caja blanca', 'Módulo 2', 'Camino 3: 1-2-3-4-5-3-8-9 (no cumple la prioridad)', '[baja], filtro alta', [],
   () => ids(FiltroTareas.filtrarPendientes([T_BAJA], { texto: '', prioridad: 'alta' })));
-caso('CB-F5', 'Caja blanca', 'Módulo 2', 'Camino 1-2-3-4-5-6-8-2-9 (prioridad coincide)', '[alta], alta', ['a'],
-  () => ids(FiltroTareas.filtrarPendientes([T_ALTA], { texto: '', prioridad: 'alta' })));
-caso('CB-F6', 'Caja blanca', 'Módulo 2', 'Camino 1-2-3-4-6-7-2-9 (texto no coincide)', '[alta], todas, "ropa"', [],
-  () => ids(FiltroTareas.filtrarPendientes([T_ALTA], { texto: 'ropa', prioridad: 'todas' })));
-caso('CB-F7', 'Caja blanca', 'Módulo 2', 'Camino 1-2-3-4-6-7-8-2-9 (texto coincide)', '[alta], todas, "qsa"', ['a'],
-  () => ids(FiltroTareas.filtrarPendientes([T_ALTA], { texto: 'qsa', prioridad: 'todas' })));
+caso('CB-F4', 'Caja blanca', 'Módulo 2', 'Camino 4: 1-2-3-4-5-6-3-8-9 (no contiene el texto)', '[alta], filtro alta, "ropa"', [],
+  () => ids(FiltroTareas.filtrarPendientes([T_ALTA], { texto: 'ropa', prioridad: 'alta' })));
+caso('CB-F5', 'Caja blanca', 'Módulo 2', 'Camino 5: 1-2-3-4-5-6-7-3-8-9 (cumple todo)', '[alta], filtro alta, "qsa"', ['a'],
+  () => ids(FiltroTareas.filtrarPendientes([T_ALTA], { texto: 'qsa', prioridad: 'alta' })));
 
 /* ---------- Ejecución ---------- */
 

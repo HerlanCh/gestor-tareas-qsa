@@ -2,7 +2,7 @@
  * filtroTareas.js
  * Consulta y filtro de tareas.
  * Trazabilidad: RF4 (consultar tareas pendientes).
- * Módulo McCabe 2 "Filtro de tareas pendientes": FiltroTareas.filtrarPendientes  ->  V(G) = 7
+ * Módulo McCabe 2 "Filtro de tareas pendientes": FiltroTareas.filtrarPendientes  ->  V(G) = 5 (convención: una condición compuesta = 1 decisión)
  */
 class FiltroTareas {
   /**
@@ -11,23 +11,23 @@ class FiltroTareas {
    * @param {{texto:string, prioridad:'todas'|'alta'|'media'|'baja'}} criterios
    */
   static filtrarPendientes(tareas, criterios) {
-    const texto = normalizarTexto(criterios.texto);                           // nodo 1
+    const texto = normalizarTexto(criterios.texto);                           // nodo 2 (nodo 1 = Inicio)
     const resultado = [];
 
-    for (const tarea of tareas) {                                             // nodo 2
-      if (tarea.completada) {                                                 // nodo 3
+    for (const tarea of tareas) {                                             // nodo 3 (decisión 1)
+      if (tarea.completada) {                                                 // nodo 4 (decisión 2)
         continue;
       }
-      if (criterios.prioridad !== 'todas' && tarea.prioridad !== criterios.prioridad) { // nodos 4 y 5
+      if (criterios.prioridad !== 'todas' && tarea.prioridad !== criterios.prioridad) { // nodo 5 (decisión 3)
         continue;
       }
-      if (texto !== '' && !normalizarTexto(`${tarea.titulo} ${tarea.descripcion}`).includes(texto)) { // nodos 6 y 7
+      if (texto !== '' && !normalizarTexto(`${tarea.titulo} ${tarea.descripcion}`).includes(texto)) { // nodo 6 (decisión 4)
         continue;
       }
-      resultado.push(tarea);                                                  // nodo 8
+      resultado.push(tarea);                                                  // nodo 7
     }
 
-    return FiltroTareas.ordenar(resultado);                                   // nodo 9
+    return FiltroTareas.ordenar(resultado);                                   // nodo 8 (nodo 9 = Fin)
   }
 
   /** Orden: fecha límite más próxima primero; a igual fecha, mayor prioridad primero. */
