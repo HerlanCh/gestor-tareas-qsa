@@ -13,13 +13,19 @@ class InterfazUsuario {
     this.criterios = { texto: '', prioridad: 'todas' };
     this.tocados = new Set();
     this.intentoEnvio = false;
+    this.instantanea = '';      // contenido del formulario al abrir el modal
+    this.origenFoco = null;     // elemento que abrió el modal
+    this.modalAbierto = false;
+    this.ultimoId = null;       // tarea recién guardada (para devolver el foco)
 
     const $ = (id) => document.getElementById(id);
     this.el = {
       form: $('formTarea'),
-      panelFormulario: $('panelFormulario'),
+      modal: $('modalTarea'),
+      btnNueva: $('btnNueva'),
+      btnCerrarModal: $('btnCerrarModal'),
+      btnVacioNueva: $('btnVacioNueva'),
       tituloFormulario: $('tituloFormulario'),
-      etiquetaEdicion: $('etiquetaEdicion'),
       resumenErrores: $('resumenErrores'),
       titulo: $('titulo'),
       descripcion: $('descripcion'),
@@ -141,7 +147,7 @@ class InterfazUsuario {
     if (!r.ok) {
       if (r.errores.general) {
         this.notificar(r.errores.general, 'error');
-        this.salirEdicion();
+        this.cerrarModal();
         this.renderizar();
         return;
       }
@@ -158,14 +164,74 @@ class InterfazUsuario {
     if (!r.persistido) {
       this.notificar('No se pudo guardar en el navegador. Los cambios se perderán al cerrar.', 'error');
     }
-    this.salirEdicion();
+    this.ultimoId = r.tarea.id;
     if (this.vista !== 'pendientes') this.cambiarVista('pendientes');
     this.renderizar(r.tarea.id);
+    this.cerrarModal();
+  }
+
+  /* ---------- Modal ---------- */
+
+  hayCambios() {
+    return JSON.stringify(this.leerFormulario()) !== this.instantanea;
+  }
+
+  /** @param {HTMLElement} origen botón que abre el modal (recibe el foco al cerrar). */
+  abrirModal(origen) {
+    const modal = this.el.modal;
+    this.origenFoco = origen || this.el.btnNueva;
+    this.modalAbierto = true;
+    this.ultimoId = null;
+    this.instantanea = JSON.stringify(this.leerFormulario());
+    modal.classList.remove('cerrando');
+    if (!modal.open) modal.showModal();
+    this.el.titulo.focus();
+    const fin = this.el.titulo.value.length;
+    this.el.titulo.setSelectionRange(fin, fin);
+  }
+
+  /** Cierra con animación; el evento 'close' restablece el formulario. */
+  cerrarModal() {
+    const modal = this.el.modal;
+    if (!modal.open || modal.classList.contains('cerrando')) return;
+    const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducir) { modal.close(); this.alCerrarModal(); return; }
+    modal.classList.add('cerrando');
+    let hecho = false;
+    const terminar = () => {
+      if (hecho) return;
+      hecho = true;
+      modal.classList.remove('cerrando');
+      modal.close();
+      this.alCerrarModal();
+    };
+    modal.addEventListener('animationend', (e) => { if (e.target === modal) terminar(); }, { once: true });
+    setTimeout(terminar, 320);
+  }
+
+  /** Se ejecuta una sola vez por cierre (también si el navegador cierra el diálogo por su cuenta). */
+  alCerrarModal() {
+    if (!this.modalAbierto) return;
+    this.modalAbierto = false;
+    this.salirEdicion();
+    // Devolver el foco a quien abrió el modal; si se volvió a pintar, a su tarjeta.
+    let destino = this.origenFoco && this.origenFoco.isConnected ? this.origenFoco : null;
+    if (!destino && this.ultimoId) {
+      destino = this.el.lista.querySelector(`[data-id="${this.ultimoId}"] .tarea__editar`);
+    }
+    if (!destino || destino.hidden) destino = this.el.btnNueva;
+    destino.focus({ preventScroll: true });
+    this.origenFoco = null;
+  }
+
+  nuevaTarea(origen) {
+    this.salirEdicion();
+    this.abrirModal(origen);
   }
 
   /* ---------- Edición (RF2) ---------- */
 
-  editar(id) {
+  editar(id, origen) {
     const tarea = this.gestor.buscarPorId(id);
     if (!tarea || tarea.completada) {
       this.notificar('Esta tarea ya no se puede editar.', 'error');
@@ -179,25 +245,18 @@ class InterfazUsuario {
     this.el.form.querySelector(`input[name="prioridad"][value="${tarea.prioridad}"]`).checked = true;
     this.el.fecha.value = tarea.fechaLimite;
     this.el.tituloFormulario.textContent = 'Editar tarea';
-    this.el.etiquetaEdicion.hidden = false;
     this.el.txtGuardar.textContent = 'Guardar cambios';
-    this.el.btnCancelar.hidden = false;
-    this.el.panelFormulario.classList.add('formulario--edicion');
     CAMPOS.forEach((c) => this.tocados.add(c));
     this.actualizarContadores();
     this.validarEnVivo();
     this.marcarTarjetaEnEdicion();
-    this.el.panelFormulario.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    this.el.titulo.focus({ preventScroll: true });
+    this.abrirModal(origen);
   }
 
   salirEdicion() {
     this.idEdicion = null;
     this.el.tituloFormulario.textContent = 'Nueva tarea';
-    this.el.etiquetaEdicion.hidden = true;
     this.el.txtGuardar.textContent = 'Registrar tarea';
-    this.el.btnCancelar.hidden = true;
-    this.el.panelFormulario.classList.remove('formulario--edicion');
     this.limpiarFormulario();
     this.marcarTarjetaEnEdicion();
   }
@@ -281,6 +340,7 @@ class InterfazUsuario {
     // Estado vacío
     this.el.vacio.hidden = lista.length > 0;
     this.el.btnLimpiarFiltros.hidden = true;
+    this.el.btnVacioNueva.hidden = true;
     if (lista.length === 0) {
       if (!pendientes) {
         this.el.vacioTitulo.textContent = 'Aún no completas tareas';
@@ -291,7 +351,8 @@ class InterfazUsuario {
         this.el.btnLimpiarFiltros.hidden = false;
       } else {
         this.el.vacioTitulo.textContent = 'Todo al día';
-        this.el.vacioTexto.textContent = 'No tienes tareas pendientes. Registra una nueva con el formulario.';
+        this.el.vacioTexto.textContent = 'No tienes tareas pendientes.';
+        this.el.btnVacioNueva.hidden = false;
       }
     }
 
@@ -374,7 +435,24 @@ class InterfazUsuario {
 
   enlazarEventos() {
     this.el.form.addEventListener('submit', (e) => this.guardar(e));
-    this.el.btnCancelar.addEventListener('click', () => this.salirEdicion());
+
+    // Modal: abrir, cerrar (botones, Escape o clic en el fondo)
+    this.el.btnNueva.addEventListener('click', () => this.nuevaTarea(this.el.btnNueva));
+    this.el.btnVacioNueva.addEventListener('click', () => this.nuevaTarea(this.el.btnVacioNueva));
+    this.el.btnCancelar.addEventListener('click', () => this.cerrarModal());
+    this.el.btnCerrarModal.addEventListener('click', () => this.cerrarModal());
+    this.el.modal.addEventListener('cancel', (e) => { e.preventDefault(); this.cerrarModal(); });
+    this.el.modal.addEventListener('close', () => this.alCerrarModal());
+    let pulsoFondo = false;
+    this.el.modal.addEventListener('pointerdown', (e) => { pulsoFondo = e.target === this.el.modal; });
+    this.el.modal.addEventListener('click', (e) => {
+      if (!pulsoFondo || e.target !== this.el.modal) return;
+      if (!this.hayCambios()) { this.cerrarModal(); return; }
+      // Hay datos sin guardar: no se descartan con un clic accidental.
+      this.el.form.classList.remove('sacudir');
+      void this.el.form.offsetWidth;
+      this.el.form.classList.add('sacudir');
+    });
 
     // Validación en vivo
     const alEscribir = (campo) => () => {
@@ -401,9 +479,13 @@ class InterfazUsuario {
       });
     });
 
-    // Escape cancela la edición
+    // Atajo de teclado: N abre "Nueva tarea"
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.idEdicion !== null) this.salirEdicion();
+      if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey || this.el.modal.open) return;
+      const t = e.target;
+      if (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return;
+      e.preventDefault();
+      this.nuevaTarea();
     });
 
     // Acciones sobre las tarjetas (delegación)
@@ -411,7 +493,7 @@ class InterfazUsuario {
       const check = e.target.closest('.tarea__check');
       const editar = e.target.closest('.tarea__editar');
       if (check && !check.disabled) this.completar(check.closest('.tarea').dataset.id, check);
-      if (editar) this.editar(editar.closest('.tarea').dataset.id);
+      if (editar) this.editar(editar.closest('.tarea').dataset.id, editar);
     });
 
     // Pestañas
