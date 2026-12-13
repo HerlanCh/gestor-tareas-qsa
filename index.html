@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sistema de Gestión de Tareas Personales - Proyecto 8 QSA">
+  <title>Mis Tareas · Sistema de Gestión de Tareas Personales</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <a class="saltar" href="#listaTareas">Saltar a la lista de tareas</a>
+
+  <header class="cabecera">
+    <div class="contenedor cabecera__fila">
+      <div class="marca">
+        <span class="marca__logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <div>
+          <h1 class="marca__nombre">Mis Tareas</h1>
+          <p class="marca__sub" id="fechaHoy"></p>
+        </div>
+      </div>
+
+      <ul class="stats" aria-label="Resumen de tareas">
+        <li class="stat"><span class="stat__num" id="statPendientes">0</span><span class="stat__lbl">Pendientes</span></li>
+        <li class="stat stat--hoy"><span class="stat__num" id="statHoy">0</span><span class="stat__lbl">Para hoy</span></li>
+        <li class="stat stat--vencidas"><span class="stat__num" id="statVencidas">0</span><span class="stat__lbl">Vencidas</span></li>
+        <li class="stat stat--ok"><span class="stat__num" id="statCompletadas">0</span><span class="stat__lbl">Completadas</span></li>
+      </ul>
+    </div>
+  </header>
+
+  <main class="contenedor principal">
+    <!-- RF1 / RF2: formulario de registro y modificación -->
+    <section class="tarjeta formulario" id="panelFormulario" aria-labelledby="tituloFormulario">
+      <div class="formulario__cab">
+        <h2 id="tituloFormulario">Nueva tarea</h2>
+        <span class="etiqueta-edicion" id="etiquetaEdicion" hidden>Editando</span>
+      </div>
+
+      <form id="formTarea" novalidate>
+        <div class="resumen-errores" id="resumenErrores" role="alert" hidden></div>
+
+        <div class="campo" data-campo="titulo">
+          <div class="campo__cab">
+            <label for="titulo">Título <span class="req" aria-hidden="true">*</span></label>
+            <span class="contador" id="contTitulo" aria-hidden="true">0/60</span>
+          </div>
+          <input id="titulo" name="titulo" type="text" maxlength="60" autocomplete="off"
+                 placeholder="Ej. Estudiar para el examen de QSA"
+                 aria-required="true" aria-describedby="errorTitulo">
+          <p class="campo__error" id="errorTitulo"></p>
+        </div>
+
+        <div class="campo" data-campo="descripcion">
+          <div class="campo__cab">
+            <label for="descripcion">Descripción <span class="opcional">(opcional)</span></label>
+            <span class="contador" id="contDescripcion" aria-hidden="true">0/200</span>
+          </div>
+          <textarea id="descripcion" name="descripcion" rows="3" maxlength="200"
+                    placeholder="Detalles, enlaces o notas" aria-describedby="errorDescripcion"></textarea>
+          <p class="campo__error" id="errorDescripcion"></p>
+        </div>
+
+        <fieldset class="campo" data-campo="prioridad" aria-describedby="errorPrioridad">
+          <legend>Prioridad <span class="req" aria-hidden="true">*</span></legend>
+          <div class="segmentado">
+            <label class="opcion opcion--alta">
+              <input type="radio" name="prioridad" value="alta"><span><i class="punto"></i>Alta</span>
+            </label>
+            <label class="opcion opcion--media">
+              <input type="radio" name="prioridad" value="media"><span><i class="punto"></i>Media</span>
+            </label>
+            <label class="opcion opcion--baja">
+              <input type="radio" name="prioridad" value="baja"><span><i class="punto"></i>Baja</span>
+            </label>
+          </div>
+          <p class="campo__error" id="errorPrioridad"></p>
+        </fieldset>
+
+        <div class="campo" data-campo="fechaLimite">
+          <div class="campo__cab">
+            <label for="fechaLimite">Fecha límite <span class="req" aria-hidden="true">*</span></label>
+          </div>
+          <input id="fechaLimite" name="fechaLimite" type="date" aria-required="true" aria-describedby="errorFechaLimite">
+          <div class="atajos" role="group" aria-label="Atajos de fecha">
+            <button type="button" class="atajo" data-dias="0">Hoy</button>
+            <button type="button" class="atajo" data-dias="1">Mañana</button>
+            <button type="button" class="atajo" data-dias="7">En una semana</button>
+          </div>
+          <p class="campo__error" id="errorFechaLimite"></p>
+        </div>
+
+        <div class="acciones">
+          <button type="submit" class="boton boton--primario" id="btnGuardar">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+            <span id="txtGuardar">Registrar tarea</span>
+          </button>
+          <button type="button" class="boton boton--secundario" id="btnCancelar" hidden>Cancelar</button>
+        </div>
+        <p class="nota">Los campos con <span class="req">*</span> son obligatorios. Tus tareas se guardan en este navegador.</p>
+      </form>
+    </section>
+
+    <!-- RF3 / RF4: listado, filtro y marcado de tareas -->
+    <section class="tarjeta lista" aria-labelledby="tituloLista">
+      <h2 id="tituloLista" class="sr-only">Listado de tareas</h2>
+
+      <div class="pestanas" role="tablist" aria-label="Vista de tareas">
+        <button type="button" class="pestana activa" role="tab" aria-selected="true" data-vista="pendientes">
+          Pendientes <span class="pill" id="pillPendientes">0</span>
+        </button>
+        <button type="button" class="pestana" role="tab" aria-selected="false" data-vista="completadas">
+          Completadas <span class="pill" id="pillCompletadas">0</span>
+        </button>
+      </div>
+
+      <div class="filtros" id="filtros">
+        <label class="buscador">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span class="sr-only">Buscar tareas pendientes</span>
+          <input type="search" id="filtroTexto" maxlength="50" placeholder="Buscar por título o descripción" autocomplete="off">
+        </label>
+        <div class="chips" role="group" aria-label="Filtrar por prioridad">
+          <button type="button" class="chip activo" data-prioridad="todas" aria-pressed="true">Todas</button>
+          <button type="button" class="chip chip--alta" data-prioridad="alta" aria-pressed="false"><i class="punto"></i>Alta</button>
+          <button type="button" class="chip chip--media" data-prioridad="media" aria-pressed="false"><i class="punto"></i>Media</button>
+          <button type="button" class="chip chip--baja" data-prioridad="baja" aria-pressed="false"><i class="punto"></i>Baja</button>
+        </div>
+      </div>
+
+      <p class="lista__info" id="infoResultados" aria-live="polite"></p>
+
+      <ul class="tareas" id="listaTareas" tabindex="-1"></ul>
+
+      <div class="vacio" id="estadoVacio" hidden>
+        <div class="vacio__icono" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="44" height="44"><rect x="9" y="7" width="30" height="36" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M17 20l4 4 9-9M17 33h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h3 id="vacioTitulo">Todo al día</h3>
+        <p id="vacioTexto">No tienes tareas pendientes.</p>
+        <button type="button" class="boton boton--secundario" id="btnLimpiarFiltros" hidden>Quitar filtros</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie contenedor">
+    <span>Proyecto 8 · Sistema de Gestión de Tareas Personales · QSA</span>
+    <a href="pruebas.html">Ver pruebas automatizadas →</a>
+  </footer>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <template id="plantillaTarea">
+    <li class="tarea">
+      <button type="button" class="tarea__check" aria-label="Marcar como completada">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="tarea__cuerpo">
+        <div class="tarea__fila">
+          <h3 class="tarea__titulo"></h3>
+          <span class="badge"></span>
+        </div>
+        <p class="tarea__desc"></p>
+        <div class="tarea__meta">
+          <span class="fecha">
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 10h16M9 3.5v4M15 3.5v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span class="fecha__txt"></span>
+          </span>
+          <span class="relativo"></span>
+        </div>
+      </div>
+      <button type="button" class="tarea__editar" aria-label="Editar tarea">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      </button>
+    </li>
+  </template>
+
+  <script src="js/utilidades.js"></script>
+  <script src="js/tarea.js"></script>
+  <script src="js/validador.js"></script>
+  <script src="js/repositorio.js"></script>
+  <script src="js/filtroTareas.js"></script>
+  <script src="js/gestorTareas.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

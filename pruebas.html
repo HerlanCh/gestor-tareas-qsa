@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pruebas · Sistema de Gestión de Tareas Personales</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+  <style>
+    .resumen { display: flex; gap: 10px; flex-wrap: wrap; }
+    .panel { padding: 8px 8px 16px; margin-bottom: 32px; }
+    .barra { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 14px 10px; }
+    .tabla-envoltura { overflow-x: auto; padding: 0 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+    th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--tenue); font-weight: 700; position: sticky; top: 0; background: var(--superficie); }
+    td code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 12.5px; background: var(--superficie-2); border: 1px solid var(--linea); padding: 1px 6px; border-radius: 6px; word-break: break-word; }
+    .id { font-weight: 700; white-space: nowrap; }
+    .estado { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; }
+    .estado--ok { background: var(--baja-suave); color: var(--baja); }
+    .estado--falla { background: var(--alta-suave); color: var(--alta); }
+    tr.falla td { background: var(--alta-suave); }
+    .volver { color: var(--acento); font-weight: 700; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__fila">
+      <div class="marca">
+        <span class="marca__logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <div>
+          <h1 class="marca__nombre">Pruebas automatizadas</h1>
+          <p class="marca__sub">Caja negra (CN) y caja blanca (CB) sobre el código real · <a class="volver" href="index.html">← Volver a la aplicación</a></p>
+        </div>
+      </div>
+      <ul class="stats resumen" aria-label="Resultado">
+        <li class="stat"><span class="stat__num" id="total">0</span><span class="stat__lbl">Casos</span></li>
+        <li class="stat stat--ok"><span class="stat__num" id="aprobados">0</span><span class="stat__lbl">Aprobados</span></li>
+        <li class="stat" id="tarjetaFallidos"><span class="stat__num" id="fallidos">0</span><span class="stat__lbl">Fallidos</span></li>
+      </ul>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <section class="tarjeta panel">
+      <div class="barra">
+        <div class="chips" role="group" aria-label="Filtrar por tipo">
+          <button type="button" class="chip activo" data-tipo="todos" aria-pressed="true">Todos</button>
+          <button type="button" class="chip" data-tipo="Caja negra" aria-pressed="false">Caja negra</button>
+          <button type="button" class="chip" data-tipo="Caja blanca" aria-pressed="false">Caja blanca</button>
+        </div>
+        <button type="button" class="boton boton--primario" id="btnEjecutar" style="flex:none">Volver a ejecutar</button>
+      </div>
+      <div class="tabla-envoltura">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Requisito</th><th>Descripción</th><th>Entrada</th><th>Esperado</th><th>Obtenido</th><th>Estado</th></tr>
+          </thead>
+          <tbody id="cuerpo"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/utilidades.js"></script>
+  <script src="js/tarea.js"></script>
+  <script src="js/validador.js"></script>
+  <script src="js/repositorio.js"></script>
+  <script src="js/filtroTareas.js"></script>
+  <script src="js/gestorTareas.js"></script>
+  <script src="js/pruebas.js"></script>
+  <script>
+    let filtro = 'todos';
+    const celda = (texto, clase) => {
+      const td = document.createElement('td');
+      if (clase) td.className = clase;
+      td.textContent = texto;
+      return td;
+    };
+    const celdaCodigo = (valor) => {
+      const td = document.createElement('td');
+      const code = document.createElement('code');
+      code.textContent = JSON.stringify(valor);
+      td.append(code);
+      return td;
+    };
+    function pintar() {
+      const resultados = ejecutarPruebas();
+      const ok = resultados.filter((r) => r.aprobado).length;
+      document.getElementById('total').textContent = resultados.length;
+      document.getElementById('aprobados').textContent = ok;
+      document.getElementById('fallidos').textContent = resultados.length - ok;
+      document.getElementById('tarjetaFallidos').classList.toggle('stat--alerta', ok < resultados.length);
+      const filas = resultados
+        .filter((r) => filtro === 'todos' || r.tipo === filtro)
+        .map((r) => {
+          const tr = document.createElement('tr');
+          if (!r.aprobado) tr.className = 'falla';
+          const estado = document.createElement('td');
+          const span = document.createElement('span');
+          span.className = `estado ${r.aprobado ? 'estado--ok' : 'estado--falla'}`;
+          span.textContent = r.aprobado ? '✓ Aprobado' : '✗ Fallido';
+          estado.append(span);
+          tr.append(celda(r.id, 'id'), celda(r.requisito), celda(r.descripcion), celda(r.entrada),
+            celdaCodigo(r.esperado), celdaCodigo(r.obtenido), estado);
+          return tr;
+        });
+      document.getElementById('cuerpo').replaceChildren(...filas);
+    }
+    document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
+      filtro = c.dataset.tipo;
+      document.querySelectorAll('.chip').forEach((x) => {
+        x.classList.toggle('activo', x === c);
+        x.setAttribute('aria-pressed', String(x === c));
+      });
+      pintar();
+    }));
+    document.getElementById('btnEjecutar').addEventListener('click', pintar);
+    pintar();
+  </script>
+</body>
+</html>
